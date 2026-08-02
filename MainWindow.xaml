@@ -5,8 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
         x:Class="JX3SyncAssistant.MainWindow"
         mc:Ignorable="d"
-        Title="剑网三同步助手 - JX3SyncAssistant v0.8.3" Height="350" Width="710"
+    Title="剑网三同步助手" Height="350" Width="710"
         ResizeMode="CanMinimize"
+        WindowStartupLocation="Manual"
         Icon="Snipaste_2021-04-26_18-07-50.png"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         TextElement.Foreground="{DynamicResource MaterialDesignBody}"
@@ -201,7 +202,7 @@
                     <Label Content="账号" HorizontalAlignment="Left" Height="26" Margin="15,10,0,0" VerticalAlignment="Top" Width="36" Grid.Column="0" Grid.Row="0" />
                     <Label Content="区服" HorizontalAlignment="Left" Height="26" Margin="15,10,0,0" VerticalAlignment="Top" Width="36" Grid.Column="0" Grid.Row="1" />
                     <Label Content="角色" HorizontalAlignment="Left" Height="26" Margin="15,10,0,0" VerticalAlignment="Top" Width="36" Grid.Column="0" Grid.Row="2" />
-                    <ComboBox Name="SourceAccounts" Padding="0" Grid.Column="1" HorizontalAlignment="Left" Height="28" Margin="10,12,0,1" Grid.Row="0" VerticalAlignment="Center" Width="188" SelectionChanged="SourceAccounts_SelectionChanged"/>
+                    <ComboBox Name="SourceAccounts" Padding="0" Grid.Column="1" HorizontalAlignment="Left" Height="28" Margin="10,12,0,1" Grid.Row="0" VerticalAlignment="Center" Width="188" IsEditable="True" IsTextSearchEnabled="True" SelectionChanged="SourceAccounts_SelectionChanged"/>
                     <ComboBox Name="SourceAreas" Padding="0" HorizontalAlignment="Left" Height="28" Margin="10,10,0,0" Grid.Row="1" VerticalAlignment="Center" Width="90" Grid.Column="1" SelectionChanged="SourceAreas_SelectionChanged" FontSize="12"/>
                     <ComboBox Name="SourceServers" Padding="0" HorizontalAlignment="Left" Height="28" Margin="110,12,0,2" Grid.Row="1" VerticalAlignment="Center" Width="88" Grid.Column="1" SelectionChanged="SourceServers_SelectionChanged" FontSize="12"/>
                     <ComboBox Name="SourceRoles" Padding="0" HorizontalAlignment="Left" Height="28" Margin="10,12,0,1" Grid.Row="2" VerticalAlignment="Center" Width="188" Grid.Column="1" RenderTransformOrigin="0.663,0.571" SelectionChanged="SourceRoles_SelectionChanged"/>
@@ -255,7 +256,7 @@
                     <Label Content="账号" HorizontalAlignment="Left" Height="26" Margin="15,10,0,0" VerticalAlignment="Top" Width="36" Grid.Column="0" Grid.Row="0" />
                     <Label Content="区服" HorizontalAlignment="Left" Height="26" Margin="15,10,0,0" VerticalAlignment="Top" Width="36" Grid.Column="0" Grid.Row="1" />
                     <Label Content="角色" HorizontalAlignment="Left" Height="26" Margin="15,10,0,0" VerticalAlignment="Top" Width="36" Grid.Column="0" Grid.Row="2" />
-                    <ComboBox Name="TargetAccounts" Padding="0" Grid.Column="1" HorizontalAlignment="Left" Height="28" Margin="10,12,0,1" Grid.Row="0" VerticalAlignment="Center" Width="188" SelectionChanged="TargetAccounts_SelectionChanged"/>
+                    <ComboBox Name="TargetAccounts" Padding="0" Grid.Column="1" HorizontalAlignment="Left" Height="28" Margin="10,12,0,1" Grid.Row="0" VerticalAlignment="Center" Width="188" IsEditable="True" IsTextSearchEnabled="True" SelectionChanged="TargetAccounts_SelectionChanged"/>
                     <ComboBox Name="TargetAreas" Padding="0" HorizontalAlignment="Left" Height="28" Margin="10,10,0,0" Grid.Row="1" VerticalAlignment="Center" Width="90" Grid.Column="1" SelectionChanged="TargetAreas_SelectionChanged" FontSize="12"/>
                     <ComboBox Name="TargetServers" Padding="0" HorizontalAlignment="Left" Height="28" Margin="110,12,0,2" Grid.Row="1" VerticalAlignment="Center" Width="88" Grid.Column="1" SelectionChanged="TargetServers_SelectionChanged" FontSize="12"/>
                     <ComboBox Name="TargetRoles" Padding="0" HorizontalAlignment="Left" Height="28" Margin="10,12,0,1" Grid.Row="2" VerticalAlignment="Center" Width="188" Grid.Column="1" RenderTransformOrigin="0.663,0.571" SelectionChanged="TargetRoles_SelectionChanged"/>

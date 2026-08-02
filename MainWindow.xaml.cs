@@ -16,7 +16,7 @@ namespace JX3SyncAssistant
     /// </summary>
     public partial class MainWindow : Window
     {
-        public const string VERSION = "0.8.3"; 
+        public const string VERSION = "0.8.5";
         public string NewVersionBody = "";
         public string NewVersionUrl = "";
         public string NewVersionName = "";
@@ -25,7 +25,60 @@ namespace JX3SyncAssistant
 
         public MainWindow()
         {
+            // 在 InitializeComponent 之前设置窗口位置
+            if (Settings.Default.WindowLeft > 0 && Settings.Default.WindowTop > 0)
+            {
+                // 确保窗口在屏幕范围内
+                double left = Settings.Default.WindowLeft;
+                double top = Settings.Default.WindowTop;
+                
+                // 获取主屏幕工作区
+                var workingArea = System.Windows.SystemParameters.WorkArea;
+                
+                // 确保窗口不会超出屏幕
+                if (left + 710 > workingArea.Right)
+                    left = workingArea.Right - 710;
+                if (top + 350 > workingArea.Bottom)
+                    top = workingArea.Bottom - 350;
+                if (left < workingArea.Left)
+                    left = workingArea.Left;
+                if (top < workingArea.Top)
+                    top = workingArea.Top;
+                
+                this.Left = left;
+                this.Top = top;
+                this.WindowStartupLocation = WindowStartupLocation.Manual;
+            }
+            else
+            {
+                // 如果没有保存的位置，居中显示
+                this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+            
             InitializeComponent();
+        }
+
+        private Label CreatePresetLabel(string presetName, int fontSize)
+        {
+            return new Label
+            {
+                Content = Helper.GetPresetDisplayName(presetName),
+                Tag = presetName,
+                Height = 14,
+                FontSize = fontSize,
+                Padding = new Thickness(5, 0, 0, 0)
+            };
+        }
+
+        private void RefreshPresetDisplayName(ListBox presetList, string presetName)
+        {
+            foreach (Label label in presetList.Items.OfType<Label>())
+            {
+                if ((string)label.Tag == presetName)
+                {
+                    label.Content = Helper.GetPresetDisplayName(presetName);
+                }
+            }
         }
 
         private async void MainWindowLoaded(object sender, RoutedEventArgs e)
@@ -35,6 +88,8 @@ namespace JX3SyncAssistant
             SourceFilePath.Text = AppDomain.CurrentDomain.BaseDirectory + "userdata.zip";
             TargetFilePath.Text = AppDomain.CurrentDomain.BaseDirectory + "userdata.zip";
            
+            // 注释掉自动更新检查，避免版本验证问题
+            /*
             Release[] Versions = await Helper.GetVersionsFromGiteeRelease(LogPanel);
             Versions = Versions.Reverse().ToArray();
             if(Versions.Length > 0)
@@ -54,6 +109,57 @@ namespace JX3SyncAssistant
                     UpdateButton.Visibility = Visibility.Visible;
                 }
             }
+            */
+        }
+
+        // 窗口关闭时保存设置
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            // 保存窗口位置（只在正常显示时保存）
+            if (this.WindowState == WindowState.Normal)
+            {
+                Settings.Default.WindowLeft = this.Left;
+                Settings.Default.WindowTop = this.Top;
+            }
+            
+            // 保存源角色选择
+            if (SourceAccounts.SelectedItem is Label sourceAccountLabel)
+            {
+                Settings.Default.SourceAccount = sourceAccountLabel.Content as string;
+            }
+            if (SourceAreas.SelectedItem is Label sourceAreaLabel)
+            {
+                Settings.Default.SourceArea = sourceAreaLabel.Content as string;
+            }
+            if (SourceServers.SelectedItem is Label sourceServerLabel)
+            {
+                Settings.Default.SourceServer = sourceServerLabel.Content as string;
+            }
+            if (SourceRoles.SelectedItem is Label sourceRoleLabel)
+            {
+                Settings.Default.SourceRole = sourceRoleLabel.Content as string;
+            }
+            
+            // 保存目标角色选择
+            if (TargetAccounts.SelectedItem is Label targetAccountLabel)
+            {
+                Settings.Default.TargetAccount = targetAccountLabel.Content as string;
+            }
+            if (TargetAreas.SelectedItem is Label targetAreaLabel)
+            {
+                Settings.Default.TargetArea = targetAreaLabel.Content as string;
+            }
+            if (TargetServers.SelectedItem is Label targetServerLabel)
+            {
+                Settings.Default.TargetServer = targetServerLabel.Content as string;
+            }
+            if (TargetRoles.SelectedItem is Label targetRoleLabel)
+            {
+                Settings.Default.TargetRole = targetRoleLabel.Content as string;
+            }
+            
+            Settings.Default.Save();
+            base.OnClosing(e);
         }
 
         private void SourceSelect_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -102,14 +208,7 @@ namespace JX3SyncAssistant
                 string[] presets = Helper.GetAllPreset();
                 SourcePresetList.Items.Clear();
                 foreach (string preset in presets) {
-                    Label label = new Label
-                    {
-                        Content = preset,
-                        Height = 14,
-                        FontSize = 12,
-                        Padding = new Thickness(5, 0, 0, 0)
-                    };
-                    SourcePresetList.Items.Add(label);
+                    SourcePresetList.Items.Add(CreatePresetLabel(preset, 12));
                 }
             }
             else if (SourceSelect.SelectedIndex == 3)
@@ -135,12 +234,20 @@ namespace JX3SyncAssistant
                     DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata");
                     DirectoryInfo[] subDirs = dir.GetDirectories();
                     SourceAccounts.Items.Clear();
+                    int savedAccountIndex = -1;
+                    int i = 0;
                     foreach (DirectoryInfo subDir in subDirs)
                     {
                         if (subDir.Name != "fight_stat")
                         {
                             Label label = new Label { Content = subDir.Name };
                             SourceAccounts.Items.Add(label);
+                            // 检查是否是保存的账号
+                            if (Settings.Default.SourceAccount != null && subDir.Name == Settings.Default.SourceAccount)
+                            {
+                                savedAccountIndex = i;
+                            }
+                            i++;
                         }
                     }
                     string[] roles = Helper.GetAllRoles(SourceFolder.Text + @"\userdata");
@@ -156,7 +263,15 @@ namespace JX3SyncAssistant
                         };
                         SourceRoleList.Items.Add(label);
                     }
-                    SourceAccounts.SelectedIndex = 0;
+                    // 如果有保存的账号，选择它
+                    if (savedAccountIndex >= 0)
+                    {
+                        SourceAccounts.SelectedIndex = savedAccountIndex;
+                    }
+                    else if (SourceAccounts.Items.Count > 0)
+                    {
+                        SourceAccounts.SelectedIndex = 0;
+                    }
                 }
                 else
                 {
@@ -188,12 +303,42 @@ namespace JX3SyncAssistant
                 DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata\" + (SourceAccounts.SelectedItem as Label).Content);
                 DirectoryInfo[] subDirs = dir.GetDirectories();
                 SourceAreas.Items.Clear();
+                int savedAreaIndex = -1;
+                int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
-                    Label label = new Label { Content = subDir.Name };
-                    SourceAreas.Items.Add(label);
+                    // 检查这个大区下是否有服务器有角色
+                    bool hasRole = false;
+                    DirectoryInfo[] serverDirs = subDir.GetDirectories();
+                    foreach (DirectoryInfo serverDir in serverDirs)
+                    {
+                        if (serverDir.GetDirectories().Length > 0)
+                        {
+                            hasRole = true;
+                            break;
+                        }
+                    }
+                    if (hasRole)
+                    {
+                        Label label = new Label { Content = subDir.Name };
+                        SourceAreas.Items.Add(label);
+                        // 检查是否是保存的大区
+                        if (Settings.Default.SourceArea != null && subDir.Name == Settings.Default.SourceArea)
+                        {
+                            savedAreaIndex = i;
+                        }
+                        i++;
+                    }
                 }
-                SourceAreas.SelectedIndex = 0;
+                // 如果有保存的大区，选择它
+                if (savedAreaIndex >= 0)
+                {
+                    SourceAreas.SelectedIndex = savedAreaIndex;
+                }
+                else if (SourceAreas.Items.Count > 0)
+                {
+                    SourceAreas.SelectedIndex = 0;
+                }
             }
             catch ( Exception E)
             {
@@ -216,12 +361,32 @@ namespace JX3SyncAssistant
                 DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata\" + (SourceAccounts.SelectedItem as Label).Content + "\\" + (SourceAreas.SelectedItem as Label).Content);
                 DirectoryInfo[] subDirs = dir.GetDirectories();
                 SourceServers.Items.Clear();
+                int savedServerIndex = -1;
+                int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
-                    Label label = new Label { Content = subDir.Name };
-                    SourceServers.Items.Add(label);
+                    // 检查这个服务器下是否有角色
+                    if (subDir.GetDirectories().Length > 0)
+                    {
+                        Label label = new Label { Content = subDir.Name };
+                        SourceServers.Items.Add(label);
+                        // 检查是否是保存的服务器
+                        if (Settings.Default.SourceServer != null && subDir.Name == Settings.Default.SourceServer)
+                        {
+                            savedServerIndex = i;
+                        }
+                        i++;
+                    }
                 }
-                SourceServers.SelectedIndex = 0;
+                // 如果有保存的服务器，选择它
+                if (savedServerIndex >= 0)
+                {
+                    SourceServers.SelectedIndex = savedServerIndex;
+                }
+                else if (SourceServers.Items.Count > 0)
+                {
+                    SourceServers.SelectedIndex = 0;
+                }
             }
             catch (Exception E)
             {
@@ -242,12 +407,28 @@ namespace JX3SyncAssistant
                 DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata\" + (SourceAccounts.SelectedItem as Label).Content + "\\" + (SourceAreas.SelectedItem as Label).Content + "\\" + (SourceServers.SelectedItem as Label).Content);
                 DirectoryInfo[] subDirs = dir.GetDirectories();
                 SourceRoles.Items.Clear();
+                int savedRoleIndex = -1;
+                int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
                     Label label = new Label { Content = subDir.Name};
                     SourceRoles.Items.Add(label);
+                    // 检查是否是保存的角色
+                    if (Settings.Default.SourceRole != null && subDir.Name == Settings.Default.SourceRole)
+                    {
+                        savedRoleIndex = i;
+                    }
+                    i++;
                 }
-                SourceRoles.SelectedIndex = 0;
+                // 如果有保存的角色，选择它
+                if (savedRoleIndex >= 0)
+                {
+                    SourceRoles.SelectedIndex = savedRoleIndex;
+                }
+                else if (SourceRoles.Items.Count > 0)
+                {
+                    SourceRoles.SelectedIndex = 0;
+                }
             }
             catch (Exception E)
             {
@@ -295,14 +476,7 @@ namespace JX3SyncAssistant
                 TargetPresetList.Items.Clear();
                 foreach (string preset in presets)
                 {
-                    Label label = new Label
-                    {
-                        Content = preset,
-                        Height = 14,
-                        FontSize = 13,
-                        Padding = new Thickness(5, 0, 0, 0)
-                    };
-                    TargetPresetList.Items.Add(label);
+                    TargetPresetList.Items.Add(CreatePresetLabel(preset, 13));
                 }
             }
             else if (TargetSelect.SelectedIndex == 3)
@@ -328,15 +502,22 @@ namespace JX3SyncAssistant
                     DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata");
                     DirectoryInfo[] subDirs = dir.GetDirectories();
                     TargetAccounts.Items.Clear();
+                    int savedAccountIndex = -1;
+                    int i = 0;
                     foreach (DirectoryInfo subDir in subDirs)
                     {
                         if (subDir.Name != "fight_stat")
                         {
                             Label label = new Label { Content = subDir.Name };
                             TargetAccounts.Items.Add(label);
+                            // 检查是否是保存的账号
+                            if (Settings.Default.TargetAccount != null && subDir.Name == Settings.Default.TargetAccount)
+                            {
+                                savedAccountIndex = i;
+                            }
+                            i++;
                         }
                     }
-                    TargetAccounts.SelectedIndex = 0;
                     string[] roles = Helper.GetAllRoles(TargetFolder.Text + @"\userdata");
                     TargetRoleList.Items.Clear();
                     foreach (string role in roles)
@@ -349,6 +530,15 @@ namespace JX3SyncAssistant
                             Padding = new Thickness(5, 0, 0, 0)
                         };
                         TargetRoleList.Items.Add(label);
+                    }
+                    // 如果有保存的账号，选择它
+                    if (savedAccountIndex >= 0)
+                    {
+                        TargetAccounts.SelectedIndex = savedAccountIndex;
+                    }
+                    else if (TargetAccounts.Items.Count > 0)
+                    {
+                        TargetAccounts.SelectedIndex = 0;
                     }
                 }
                 else {
@@ -379,12 +569,42 @@ namespace JX3SyncAssistant
                 DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata\" + (TargetAccounts.SelectedItem as Label).Content);
                 DirectoryInfo[] subDirs = dir.GetDirectories();
                 TargetAreas.Items.Clear();
+                int savedAreaIndex = -1;
+                int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
-                    Label label = new Label { Content = subDir.Name };
-                    TargetAreas.Items.Add(label);
+                    // 检查这个大区下是否有服务器有角色
+                    bool hasRole = false;
+                    DirectoryInfo[] serverDirs = subDir.GetDirectories();
+                    foreach (DirectoryInfo serverDir in serverDirs)
+                    {
+                        if (serverDir.GetDirectories().Length > 0)
+                        {
+                            hasRole = true;
+                            break;
+                        }
+                    }
+                    if (hasRole)
+                    {
+                        Label label = new Label { Content = subDir.Name };
+                        TargetAreas.Items.Add(label);
+                        // 检查是否是保存的大区
+                        if (Settings.Default.TargetArea != null && subDir.Name == Settings.Default.TargetArea)
+                        {
+                            savedAreaIndex = i;
+                        }
+                        i++;
+                    }
                 }
-                TargetAreas.SelectedIndex = 0;
+                // 如果有保存的大区，选择它
+                if (savedAreaIndex >= 0)
+                {
+                    TargetAreas.SelectedIndex = savedAreaIndex;
+                }
+                else if (TargetAreas.Items.Count > 0)
+                {
+                    TargetAreas.SelectedIndex = 0;
+                }
             }
             catch (Exception E)
             {
@@ -407,12 +627,32 @@ namespace JX3SyncAssistant
                 DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata\" + (TargetAccounts.SelectedItem as Label).Content + "\\" + (TargetAreas.SelectedItem as Label).Content);
                 DirectoryInfo[] subDirs = dir.GetDirectories();
                 TargetServers.Items.Clear();
+                int savedServerIndex = -1;
+                int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
-                    Label label = new Label { Content = subDir.Name };
-                    TargetServers.Items.Add(label);
+                    // 检查这个服务器下是否有角色
+                    if (subDir.GetDirectories().Length > 0)
+                    {
+                        Label label = new Label { Content = subDir.Name };
+                        TargetServers.Items.Add(label);
+                        // 检查是否是保存的服务器
+                        if (Settings.Default.TargetServer != null && subDir.Name == Settings.Default.TargetServer)
+                        {
+                            savedServerIndex = i;
+                        }
+                        i++;
+                    }
                 }
-                TargetServers.SelectedIndex = 0;
+                // 如果有保存的服务器，选择它
+                if (savedServerIndex >= 0)
+                {
+                    TargetServers.SelectedIndex = savedServerIndex;
+                }
+                else if (TargetServers.Items.Count > 0)
+                {
+                    TargetServers.SelectedIndex = 0;
+                }
             }
             catch (Exception E)
             {
@@ -433,12 +673,28 @@ namespace JX3SyncAssistant
                 DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata\" + (TargetAccounts.SelectedItem as Label).Content + "\\" + (TargetAreas.SelectedItem as Label).Content + "\\" + (TargetServers.SelectedItem as Label).Content);
                 DirectoryInfo[] subDirs = dir.GetDirectories();
                 TargetRoles.Items.Clear();
+                int savedRoleIndex = -1;
+                int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
                     Label label = new Label { Content = subDir.Name };
                     TargetRoles.Items.Add(label);
+                    // 检查是否是保存的角色
+                    if (Settings.Default.TargetRole != null && subDir.Name == Settings.Default.TargetRole)
+                    {
+                        savedRoleIndex = i;
+                    }
+                    i++;
                 }
-                TargetRoles.SelectedIndex = 0;
+                // 如果有保存的角色，选择它
+                if (savedRoleIndex >= 0)
+                {
+                    TargetRoles.SelectedIndex = savedRoleIndex;
+                }
+                else if (TargetRoles.Items.Count > 0)
+                {
+                    TargetRoles.SelectedIndex = 0;
+                }
             }
             catch (Exception E)
             {
@@ -535,7 +791,7 @@ namespace JX3SyncAssistant
                 Label label = (Label)SourcePresetList.SelectedItem;
                 if (label != null)
                 {
-                    string presetName = label.Content.ToString();
+                    string presetName = (string)label.Tag;
                     string filename = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(presetName)).Replace("/", "_");
                     if (File.Exists($@".\preset\{filename}.zip"))
                     {
@@ -644,6 +900,8 @@ namespace JX3SyncAssistant
                     {
                         File.Delete($@".\preset\{filename}.zip");
                         File.Move(AppDomain.CurrentDomain.BaseDirectory + "\\__userdata.zip", $@".\preset\{filename}.zip");
+                        RefreshPresetDisplayName(SourcePresetList, presetName);
+                        RefreshPresetDisplayName(TargetPresetList, presetName);
                     }
                     else
                     {
@@ -652,22 +910,8 @@ namespace JX3SyncAssistant
                 }
                 else {
                     File.Move(AppDomain.CurrentDomain.BaseDirectory + "\\__userdata.zip", $@".\preset\{filename}.zip");
-                    Label label = new Label
-                    {
-                        Content = presetName,
-                        Height = 14,
-                        FontSize = 12,
-                        Padding = new Thickness(5, 0, 0, 0)
-                    };
-                    TargetPresetList.Items.Add(label);
-                    label = new Label
-                    {
-                        Content = presetName,
-                        Height = 14,
-                        FontSize = 12,
-                        Padding = new Thickness(5, 0, 0, 0)
-                    };
-                    SourcePresetList.Items.Add(label);
+                    TargetPresetList.Items.Add(CreatePresetLabel(presetName, 12));
+                    SourcePresetList.Items.Add(CreatePresetLabel(presetName, 12));
                 }
             }
             else if (TargetSelect.SelectedIndex == 3)
@@ -751,27 +995,12 @@ namespace JX3SyncAssistant
 
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("起因是玩体验服的时候玩的心法太多每次移文件移到吐\n" +
-                "作品会开源在github，我的主页是 https://github.com/X3ZvaWQ \n" +
-                "游戏id 秀秀不咕 坐标梦江南 是一个秀萝 \n" +
-                "如果有什么意见的话可以和我提，也可以自己改之后pr，第一次写C#也是第一次用WPF写窗口程序，可能代码很难看敬请谅解（x \n" +
-                "根据MIT开源许可证，随便你怎么玩（x \n" +
-                "0.2.0增加的内容主要有允许自定义是否关闭服务器同步、允许同步插件设置等。\n" +
-                "0.2.1修复了0.2.0 迁移茗伊数据选项对于 没有导入目标监控数据 的用户会报错导致迁移失败\n" +
-                "0.3.0增加的内容主要是美化了界面(随之程序体积也变大了x)、增加了一种用户建议的角色选择方式、增加了角色搜索功能以便更加快速找到目标角色\n" +
-                "0.4.0增加的内容主要是支持了通过文件进行导入导出方便去网吧游玩的玩家、添加了每个按钮上的Tooltip\n" +
-                "0.5.0增加的内容主要是新增了保存目录设置、更多的获取游戏目录方式、更新检查功能，同时修复了一些地方没法显示下划线的问题\n" +
-                "0.5.1修复了0.5.0自动更新检测存在的问题\n" +
-                "0.6.0修复了0.5.1在无网络环境下打开会崩溃的问题，添加了简单的云支持\n" +
-                "0.7.0修复了0.6.0在存在某些旧文件的情况下无法同步键位的问题，添加了备份目标角色文件的功能。\n" +
-                "0.7.1不再从网络获取userpreferencesasync.jx3dat文件，并且添加直观的文件夹浏览而不是选择XLauncher.exe，修复了自动关闭服务器同步选项的一个逻辑问题\n" +
-                "0.7.2修复了茗伊插件最近更新 茗伊插件配置文件路径变化 导致无法同步茗伊配置的问题\n" +
-                "0.7.3修复了茗伊插件最近更新 插件配置文件使用了新的存储方式 导致无法同步茗伊配置的问题\n" +
-                "0.8.0添加了预设功能，并且修复了一个从文件导入设置的bug\n" +
-                "0.8.1添加体服新客户端的数据路径获取\n" +
-                "0.8.2修了茗伊插件配置同步体服无效的bug,修修补补又一个版本Orz\n" + 
-                "0.8.3修了茗伊插件配置同步的问题（应该）\n" +
-                "当前软件版本 0.8.3", "关于");
+            MessageBox.Show(
+                "原版来自 秀秀不咕,修改 丢饭团的叽@唯我独尊\n"+
+                "这两人都是双梦的,有问题可以私聊\n"+
+                "修复了茗伊插件目标监控数据同步问题，同时支持新旧两种格式\n" +
+                "增加了账号搜索功能\n" +
+                "增加了记忆选择的账号/角色和窗口位置功能\n" , "关于");
         }
 
         private void LogButton_Click(object sender, RoutedEventArgs e)
@@ -1011,7 +1240,7 @@ namespace JX3SyncAssistant
             int index = SourcePresetList.SelectedIndex;
             Label label = (Label)SourcePresetList.SelectedItem;
             if (label != null) {
-                string presetName = label.Content.ToString();
+                string presetName = (string)label.Tag;
                 string filename = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(presetName)).Replace("/", "_");
                 if (File.Exists($@".\preset\{filename}.zip")) {
                     MessageBoxResult mbr = MessageBox.Show($@"确定要删除预设{presetName}吗？该操作不可逆！", "要小心操作哦", MessageBoxButton.YesNo);
@@ -1050,7 +1279,7 @@ namespace JX3SyncAssistant
         {
             Label label = TargetPresetList.SelectedItem as Label;
             if (label == null) { return; }
-            string presetName = (string)label.Content;
+            string presetName = (string)label.Tag;
             if (presetName == "") { return; };
             TargetPresetName.Text = presetName;
         }
