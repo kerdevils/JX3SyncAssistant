@@ -120,6 +120,7 @@ namespace JX3SyncAssistant
 
         public static void GetZipFromUserdata(string SourceData, string zip, Dictionary<string, string> roleInfo, Dictionary<string, bool> contain_options, TextBox logPanel)
         {
+            string sourceSuffix = SourceData.IndexOf("zhcn_exp", StringComparison.OrdinalIgnoreCase) >= 0 ? "zhcn_exp" : "zhcn_hd";
             Profile profile = new Profile {
                 version = MainWindow.VERSION
             };
@@ -254,11 +255,11 @@ namespace JX3SyncAssistant
                     {
                         ArrayList files = new ArrayList();
                         // 先尝试大写的 MY#DATA
-                        string basePath = $@"\interface\MY#DATA\{roleId}@zhcn_hd";
+                        string basePath = $@"\interface\MY#DATA\{roleId}@{sourceSuffix}";
                         if (!Directory.Exists(SourceData + basePath))
                         {
                             // 如果大写的不存在，尝试小写的 my#data
-                            basePath = $@"\interface\my#data\{roleId}@zhcn_hd";
+                            basePath = $@"\interface\my#data\{roleId}@{sourceSuffix}";
                         }
                         
                         string[] file_list =
@@ -272,6 +273,9 @@ namespace JX3SyncAssistant
                             $@"{basePath}\config\settings.udb",
                             $@"{basePath}\config\userdata.db",
                             $@"{basePath}\config\userdata.udb",
+                            $@"{basePath}\userdata\userdata.db",
+                            $@"{basePath}\userdata\userdata.udb",
+                            $@"{basePath}\userdata\chatmonitor.jx3dat",
                             $@"{basePath}\config\storageversion.jx3dat",
                             $@"{basePath}\config\tutorialed.jx3dat",
                             $@"{basePath}\manifest.jx3dat"
@@ -283,7 +287,7 @@ namespace JX3SyncAssistant
                                 if (File.Exists(SourceData + file))
                                 {
                                     // 标准化路径为 MY#DATA
-                                    string file_name = file.Replace($"{roleId}@zhcn_hd", "roleId").Replace(@"my#data", @"MY#DATA");
+                                    string file_name = file.Replace(basePath, @"\interface\MY#DATA\roleId");
                                     zipArchive.CreateEntryFromFile(SourceData + file, file_name);
                                     files.Add(file_name);
                                 }
@@ -297,21 +301,21 @@ namespace JX3SyncAssistant
                         
                         // 处理角色特定的 target_mon 目录（支持大小写两种格式）
                         string[] possibleRolePaths = {
-                            $@"\interface\MY#DATA\{roleId}@zhcn_hd\userdata\target_mon",
-                            $@"\interface\my#data\{roleId}@zhcn_hd\userdata\target_mon",
-                            $@"\interface\MY#DATA\{roleId}@zhcn_hd\userdata\TargetMon",
-                            $@"\interface\my#data\{roleId}@zhcn_hd\userdata\TargetMon"
+                            $@"{basePath}\userdata\target_mon",
+                            $@"{basePath}\userdata\TargetMon"
                         };
                         
                         foreach (string possiblePath in possibleRolePaths)
                         {
                             if(Directory.Exists(SourceData + possiblePath))
                             {
-                                string[] TargetMonFiles = Directory.GetFiles(SourceData + possiblePath);
+                                string targetMonFolder = SourceData + possiblePath + @"\";
+                                string[] TargetMonFiles = Directory.GetFiles(targetMonFolder, "*", SearchOption.AllDirectories);
                                 foreach (string TargetMonFile in TargetMonFiles)
                                 {
                                     // 标准化路径为 MY#DATA 和 target_mon
-                                    string file_name = $@"\interface\MY#DATA\roleId\userdata\target_mon\{Path.GetFileName(TargetMonFile)}";
+                                    string relativePath = TargetMonFile.Substring(targetMonFolder.Length);
+                                    string file_name = $@"\interface\MY#DATA\roleId\userdata\target_mon\{relativePath}";
                                     try
                                     {
                                         zipArchive.CreateEntryFromFile(TargetMonFile, file_name);
@@ -362,11 +366,11 @@ namespace JX3SyncAssistant
                     {
                         ArrayList files = new ArrayList();
                         // 先尝试大写的 MY#DATA
-                        string globalBasePath = @"\interface\MY#DATA\!all-users@zhcn_hd";
+                        string globalBasePath = $@"\interface\MY#DATA\!all-users@{sourceSuffix}";
                         if (!Directory.Exists(SourceData + globalBasePath))
                         {
                             // 如果大写的不存在，尝试小写的 my#data
-                            globalBasePath = @"\interface\my#data\!all-users@zhcn_hd";
+                            globalBasePath = $@"\interface\my#data\!all-users@{sourceSuffix}";
                         }
                         
                         string[] file_list =
@@ -375,6 +379,9 @@ namespace JX3SyncAssistant
                             $@"{globalBasePath}\config\settings.udb",
                             $@"{globalBasePath}\config\userdata.db",
                             $@"{globalBasePath}\config\userdata.udb",
+                            $@"{globalBasePath}\userdata\userdata.db",
+                            $@"{globalBasePath}\userdata\userdata.udb",
+                            $@"{globalBasePath}\userdata\chatmonitor.jx3dat",
                             $@"{globalBasePath}\config\yy.jx3dat",
                             $@"{globalBasePath}\config\show_notify.jx3dat",
                             $@"{globalBasePath}\config\serendipity_autoshare.jx3dat",
@@ -391,21 +398,21 @@ namespace JX3SyncAssistant
                         };
                         // 处理全局 target_mon 目录（支持大小写各种格式）
                         string[] possibleGlobalPaths = {
-                            @"\interface\MY#DATA\!all-users@zhcn_hd\userdata\target_mon",
-                            @"\interface\my#data\!all-users@zhcn_hd\userdata\target_mon",
-                            @"\interface\MY#DATA\!all-users@zhcn_hd\userdata\TargetMon",
-                            @"\interface\my#data\!all-users@zhcn_hd\userdata\TargetMon"
+                            $@"{globalBasePath}\userdata\target_mon",
+                            $@"{globalBasePath}\userdata\TargetMon"
                         };
                         
                         foreach (string possiblePath in possibleGlobalPaths)
                         {
                             if(Directory.Exists(SourceData + possiblePath))
                             {
-                                string[] TargetMonFiles = Directory.GetFiles(SourceData + possiblePath);
+                                string targetMonFolder = SourceData + possiblePath + @"\";
+                                string[] TargetMonFiles = Directory.GetFiles(targetMonFolder, "*", SearchOption.AllDirectories);
                                 foreach (string TargetMonFile in TargetMonFiles)
                                 {
                                     // 标准化路径为 MY#DATA 和 target_mon
-                                    string file_name = $@"\interface\MY#DATA\!all-users@zhcn_hd\userdata\target_mon\{Path.GetFileName(TargetMonFile)}";
+                                    string relativePath = TargetMonFile.Substring(targetMonFolder.Length);
+                                    string file_name = $@"\interface\MY#DATA\!all-users@zhcn_hd\userdata\target_mon\{relativePath}";
                                     try
                                     {
                                         zipArchive.CreateEntryFromFile(TargetMonFile, file_name);
@@ -417,7 +424,7 @@ namespace JX3SyncAssistant
                                         Console.WriteLine(e.StackTrace);
                                     }
                                 }
-                                // 不 break，尝试处理所有可能的目录，以防有多个
+                                break;
                             }
                         }
 
@@ -427,8 +434,8 @@ namespace JX3SyncAssistant
                             {
                                 if (File.Exists(SourceData + file))
                                 {
-                                    // 标准化路径为 MY#DATA
-                                    string standardizedFile = file.Replace(@"my#data", @"MY#DATA");
+                                    // 归档使用正式服后缀，导入时再映射到目标客户端。
+                                    string standardizedFile = file.Replace(globalBasePath, @"\interface\MY#DATA\!all-users@zhcn_hd");
                                     zipArchive.CreateEntryFromFile(SourceData + file, standardizedFile);
                                     files.Add(standardizedFile);
                                 }
@@ -470,7 +477,7 @@ namespace JX3SyncAssistant
         public static void UnpackToUserdata(string TargetGameFolder, string zip, Dictionary<string, string> roleInfo, TextBox logPanel)
         {
             bool isExp = false;
-            if (TargetGameFolder.Contains("zhcn_exp")) isExp = true;
+            if (TargetGameFolder.IndexOf("zhcn_exp", StringComparison.OrdinalIgnoreCase) >= 0) isExp = true;
 
             using (FileStream fs = new FileStream(zip, FileMode.Open))
             using (ZipArchive zipArchive = new ZipArchive(fs, ZipArchiveMode.Read))
