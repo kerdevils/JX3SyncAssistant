@@ -798,7 +798,7 @@ namespace JX3SyncAssistant
                 if (Directory.Exists($@"{basePath}bin/zhcn_hd"))
                 {
                     Log($"INFO: The determined path is \"{basePath}\"", LogPanel);
-                    return $@"{basePath}bin/zhcn_exp";
+                    return $@"{basePath}bin/zhcn_hd";
                 }
             }
             Log("WARN: Sorry, Please select folder by yourself", LogPanel);
