@@ -25,38 +25,49 @@ namespace JX3SyncAssistant
             Console.WriteLine(Application.Current.MainWindow);
         }
 
-        public static string[] GetAllRoles(string UserDataFolder)
+        public static string GetUserDataPath(string gameFolder)
         {
-            string[] results;
-            ArrayList result_list = new ArrayList();
-            if(!File.Exists($@"{UserDataFolder}\config.dat"))
+            // Prefix the root before appending game-generated names ending in dots.
+            string path = Path.GetFullPath(Path.Combine(gameFolder, "userdata"));
+            if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
+            return path.StartsWith(@"\\", StringComparison.Ordinal)
+                ? @"\\?\UNC\" + path.Substring(2)
+                : @"\\?\" + path;
+        }
+
+        public static DirectoryInfo[] GetUserDataSubdirectories(DirectoryInfo directory, TextBox logPanel)
+        {
+            try
             {
-                return new string[0];
+                return directory.GetDirectories();
             }
-            string[] accounts = Directory.GetDirectories(UserDataFolder);
-            foreach(string account in accounts)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                string account_name = Path.GetFileName(account);
-                if (account_name == "fight_stat") continue;
-                string[] areas = Directory.GetDirectories(account);
-                foreach(string area in areas)
+                Log($"无法读取目录 {directory.FullName}：{e.Message}", logPanel);
+                return Array.Empty<DirectoryInfo>();
+            }
+        }
+
+        public static string[] GetAllRoles(DirectoryInfo userData, DirectoryInfo[] accounts, TextBox logPanel)
+        {
+            if (!File.Exists(Path.Combine(userData.FullName, "config.dat"))) return Array.Empty<string>();
+
+            var results = new List<string>();
+            foreach (DirectoryInfo account in accounts)
+            {
+                if (account.Name == "fight_stat") continue;
+                foreach (DirectoryInfo area in GetUserDataSubdirectories(account, logPanel))
                 {
-                    string area_name = Path.GetFileName(area);
-                    string[] servers = Directory.GetDirectories(area);
-                    foreach (string server in servers)
+                    foreach (DirectoryInfo server in GetUserDataSubdirectories(area, logPanel))
                     {
-                        string server_name = Path.GetFileName(server);
-                        string[] roles = Directory.GetDirectories(server);
-                        foreach(string role in roles)
+                        foreach (DirectoryInfo role in GetUserDataSubdirectories(server, logPanel))
                         {
-                            string role_name = Path.GetFileName(role);
-                            result_list.Add($"{role_name}|{server_name}|{account_name}|{area_name}");
+                            results.Add($"{role.Name}|{server.Name}|{account.Name}|{area.Name}");
                         }
                     }
                 }
             }
-            results = (string[])result_list.ToArray(typeof(string));
-            return results;
+            return results.ToArray();
         }
 
         public static string GetGlobalIdByIdAndServer(string id, string server, string SourceData) {
@@ -149,7 +160,7 @@ namespace JX3SyncAssistant
                             "hotkey_back3.txt",
                             "hotkey_back4.txt",
                         };
-                        string userdataFolder = SourceData + $@"\userdata\{roleInfo["account"]}\{roleInfo["area"]}\{roleInfo["server"]}\{roleInfo["role"]}\";
+                        string userdataFolder = GetUserDataPath(SourceData) + $@"\{roleInfo["account"]}\{roleInfo["area"]}\{roleInfo["server"]}\{roleInfo["role"]}\";
                         foreach (string file in file_list)
                         {
                             try
@@ -494,7 +505,7 @@ namespace JX3SyncAssistant
                     //释放userdata的文件
                     if(files.ContainsKey("userdata"))
                     {
-                        string userdataFolder = TargetGameFolder + $@"\userdata\{roleInfo["account"]}\{roleInfo["area"]}\{roleInfo["server"]}\{roleInfo["role"]}\";
+                        string userdataFolder = GetUserDataPath(TargetGameFolder) + $@"\{roleInfo["account"]}\{roleInfo["area"]}\{roleInfo["server"]}\{roleInfo["role"]}\";
                         foreach (string f in Directory.GetFileSystemEntries(userdataFolder))
                         {
                             if (File.Exists(f))

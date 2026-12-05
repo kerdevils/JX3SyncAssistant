@@ -231,7 +231,7 @@ namespace JX3SyncAssistant
             {
                 if(Directory.Exists(SourceFolder.Text + @"\userdata"))
                 {
-                    DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata");
+                    DirectoryInfo dir = new DirectoryInfo(Helper.GetUserDataPath(SourceFolder.Text));
                     DirectoryInfo[] subDirs = dir.GetDirectories();
                     SourceAccounts.Items.Clear();
                     int savedAccountIndex = -1;
@@ -240,7 +240,7 @@ namespace JX3SyncAssistant
                     {
                         if (subDir.Name != "fight_stat")
                         {
-                            Label label = new Label { Content = subDir.Name };
+                            Label label = new Label { Content = subDir.Name, Tag = subDir };
                             SourceAccounts.Items.Add(label);
                             // 检查是否是保存的账号
                             if (Settings.Default.SourceAccount != null && subDir.Name == Settings.Default.SourceAccount)
@@ -250,7 +250,7 @@ namespace JX3SyncAssistant
                             i++;
                         }
                     }
-                    string[] roles = Helper.GetAllRoles(SourceFolder.Text + @"\userdata");
+                    string[] roles = Helper.GetAllRoles(dir, subDirs, LogPanel);
                     SourceRoleList.Items.Clear();
                     foreach (string role in roles)
                     {
@@ -300,8 +300,8 @@ namespace JX3SyncAssistant
             };
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata\" + (SourceAccounts.SelectedItem as Label).Content);
-                DirectoryInfo[] subDirs = dir.GetDirectories();
+                var dir = (DirectoryInfo)((SourceAccounts.SelectedItem as Label).Tag);
+                DirectoryInfo[] subDirs = Helper.GetUserDataSubdirectories(dir, LogPanel);
                 SourceAreas.Items.Clear();
                 int savedAreaIndex = -1;
                 int i = 0;
@@ -309,10 +309,10 @@ namespace JX3SyncAssistant
                 {
                     // 检查这个大区下是否有服务器有角色
                     bool hasRole = false;
-                    DirectoryInfo[] serverDirs = subDir.GetDirectories();
+                    DirectoryInfo[] serverDirs = Helper.GetUserDataSubdirectories(subDir, LogPanel);
                     foreach (DirectoryInfo serverDir in serverDirs)
                     {
-                        if (serverDir.GetDirectories().Length > 0)
+                        if (Helper.GetUserDataSubdirectories(serverDir, LogPanel).Length > 0)
                         {
                             hasRole = true;
                             break;
@@ -320,7 +320,7 @@ namespace JX3SyncAssistant
                     }
                     if (hasRole)
                     {
-                        Label label = new Label { Content = subDir.Name };
+                        Label label = new Label { Content = subDir.Name, Tag = subDir };
                         SourceAreas.Items.Add(label);
                         // 检查是否是保存的大区
                         if (Settings.Default.SourceArea != null && subDir.Name == Settings.Default.SourceArea)
@@ -358,17 +358,17 @@ namespace JX3SyncAssistant
             };
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata\" + (SourceAccounts.SelectedItem as Label).Content + "\\" + (SourceAreas.SelectedItem as Label).Content);
-                DirectoryInfo[] subDirs = dir.GetDirectories();
+                var dir = (DirectoryInfo)((SourceAreas.SelectedItem as Label).Tag);
+                DirectoryInfo[] subDirs = Helper.GetUserDataSubdirectories(dir, LogPanel);
                 SourceServers.Items.Clear();
                 int savedServerIndex = -1;
                 int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
                     // 检查这个服务器下是否有角色
-                    if (subDir.GetDirectories().Length > 0)
+                    if (Helper.GetUserDataSubdirectories(subDir, LogPanel).Length > 0)
                     {
-                        Label label = new Label { Content = subDir.Name };
+                        Label label = new Label { Content = subDir.Name, Tag = subDir };
                         SourceServers.Items.Add(label);
                         // 检查是否是保存的服务器
                         if (Settings.Default.SourceServer != null && subDir.Name == Settings.Default.SourceServer)
@@ -404,8 +404,8 @@ namespace JX3SyncAssistant
             };
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(SourceFolder.Text + @"\userdata\" + (SourceAccounts.SelectedItem as Label).Content + "\\" + (SourceAreas.SelectedItem as Label).Content + "\\" + (SourceServers.SelectedItem as Label).Content);
-                DirectoryInfo[] subDirs = dir.GetDirectories();
+                var dir = (DirectoryInfo)((SourceServers.SelectedItem as Label).Tag);
+                DirectoryInfo[] subDirs = Helper.GetUserDataSubdirectories(dir, LogPanel);
                 SourceRoles.Items.Clear();
                 int savedRoleIndex = -1;
                 int i = 0;
@@ -499,7 +499,7 @@ namespace JX3SyncAssistant
             {
                 if (Directory.Exists(TargetFolder.Text + @"\userdata"))
                 {
-                    DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata");
+                    DirectoryInfo dir = new DirectoryInfo(Helper.GetUserDataPath(TargetFolder.Text));
                     DirectoryInfo[] subDirs = dir.GetDirectories();
                     TargetAccounts.Items.Clear();
                     int savedAccountIndex = -1;
@@ -508,7 +508,7 @@ namespace JX3SyncAssistant
                     {
                         if (subDir.Name != "fight_stat")
                         {
-                            Label label = new Label { Content = subDir.Name };
+                            Label label = new Label { Content = subDir.Name, Tag = subDir };
                             TargetAccounts.Items.Add(label);
                             // 检查是否是保存的账号
                             if (Settings.Default.TargetAccount != null && subDir.Name == Settings.Default.TargetAccount)
@@ -518,7 +518,7 @@ namespace JX3SyncAssistant
                             i++;
                         }
                     }
-                    string[] roles = Helper.GetAllRoles(TargetFolder.Text + @"\userdata");
+                    string[] roles = Helper.GetAllRoles(dir, subDirs, LogPanel);
                     TargetRoleList.Items.Clear();
                     foreach (string role in roles)
                     {
@@ -566,8 +566,8 @@ namespace JX3SyncAssistant
             };
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata\" + (TargetAccounts.SelectedItem as Label).Content);
-                DirectoryInfo[] subDirs = dir.GetDirectories();
+                var dir = (DirectoryInfo)((TargetAccounts.SelectedItem as Label).Tag);
+                DirectoryInfo[] subDirs = Helper.GetUserDataSubdirectories(dir, LogPanel);
                 TargetAreas.Items.Clear();
                 int savedAreaIndex = -1;
                 int i = 0;
@@ -575,10 +575,10 @@ namespace JX3SyncAssistant
                 {
                     // 检查这个大区下是否有服务器有角色
                     bool hasRole = false;
-                    DirectoryInfo[] serverDirs = subDir.GetDirectories();
+                    DirectoryInfo[] serverDirs = Helper.GetUserDataSubdirectories(subDir, LogPanel);
                     foreach (DirectoryInfo serverDir in serverDirs)
                     {
-                        if (serverDir.GetDirectories().Length > 0)
+                        if (Helper.GetUserDataSubdirectories(serverDir, LogPanel).Length > 0)
                         {
                             hasRole = true;
                             break;
@@ -586,7 +586,7 @@ namespace JX3SyncAssistant
                     }
                     if (hasRole)
                     {
-                        Label label = new Label { Content = subDir.Name };
+                        Label label = new Label { Content = subDir.Name, Tag = subDir };
                         TargetAreas.Items.Add(label);
                         // 检查是否是保存的大区
                         if (Settings.Default.TargetArea != null && subDir.Name == Settings.Default.TargetArea)
@@ -624,17 +624,17 @@ namespace JX3SyncAssistant
             };
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata\" + (TargetAccounts.SelectedItem as Label).Content + "\\" + (TargetAreas.SelectedItem as Label).Content);
-                DirectoryInfo[] subDirs = dir.GetDirectories();
+                var dir = (DirectoryInfo)((TargetAreas.SelectedItem as Label).Tag);
+                DirectoryInfo[] subDirs = Helper.GetUserDataSubdirectories(dir, LogPanel);
                 TargetServers.Items.Clear();
                 int savedServerIndex = -1;
                 int i = 0;
                 foreach (DirectoryInfo subDir in subDirs)
                 {
                     // 检查这个服务器下是否有角色
-                    if (subDir.GetDirectories().Length > 0)
+                    if (Helper.GetUserDataSubdirectories(subDir, LogPanel).Length > 0)
                     {
-                        Label label = new Label { Content = subDir.Name };
+                        Label label = new Label { Content = subDir.Name, Tag = subDir };
                         TargetServers.Items.Add(label);
                         // 检查是否是保存的服务器
                         if (Settings.Default.TargetServer != null && subDir.Name == Settings.Default.TargetServer)
@@ -670,8 +670,8 @@ namespace JX3SyncAssistant
             };
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(TargetFolder.Text + @"\userdata\" + (TargetAccounts.SelectedItem as Label).Content + "\\" + (TargetAreas.SelectedItem as Label).Content + "\\" + (TargetServers.SelectedItem as Label).Content);
-                DirectoryInfo[] subDirs = dir.GetDirectories();
+                var dir = (DirectoryInfo)((TargetServers.SelectedItem as Label).Tag);
+                DirectoryInfo[] subDirs = Helper.GetUserDataSubdirectories(dir, LogPanel);
                 TargetRoles.Items.Clear();
                 int savedRoleIndex = -1;
                 int i = 0;
